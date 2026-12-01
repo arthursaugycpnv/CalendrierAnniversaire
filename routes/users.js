@@ -2,8 +2,9 @@ import { Router } from "express"
 import db from "../db/db-users.js";
 import bcrypt from 'bcrypt'
 import jwt from "jsonwebtoken"
+import { existsSync } from "node:fs"
 
-process.loadEnvFile();
+if (existsSync(".env")) process.loadEnvFile();
 
 const privateKey = process.env.JWT_SECRET;
 
