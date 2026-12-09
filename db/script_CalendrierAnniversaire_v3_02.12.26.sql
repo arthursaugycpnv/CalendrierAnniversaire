@@ -59,7 +59,7 @@ DROP TABLE IF EXISTS `calendrier_anniversaire`.`dates` ;
 CREATE TABLE IF NOT EXISTS `calendrier_anniversaire`.`dates` (
   `month` INT UNSIGNED NOT NULL,
   `day` INT UNSIGNED NOT NULL,
-  `day_of_year` SMALLINT UNSIGNED NOT NULL,
+  `day_of_year` SMALLINT NOT NULL,
   PRIMARY KEY (`month`, `day`),
   UNIQUE INDEX `day_of_year_UNIQUE` (`day_of_year` ASC) VISIBLE)
 ENGINE = InnoDB;
@@ -122,13 +122,13 @@ CREATE TABLE IF NOT EXISTS `calendrier_anniversaire`.`historical_events` (
     ON UPDATE NO ACTION)
 ENGINE = InnoDB;
 
-INSERT INTO dates (month, day)
+INSERT INTO dates (month, day, day_of_year)
 WITH RECURSIVE d AS (
-  SELECT DATE('2024-01-01') AS dt
-  UNION ALL
-  SELECT dt + INTERVAL 1 DAY FROM d WHERE dt < '2024-12-31'
+    SELECT DATE('2024-01-01') AS dt
+    UNION ALL
+    SELECT dt + INTERVAL 1 DAY FROM d WHERE dt < '2024-12-31'
 )
-SELECT MONTH(dt), DAY(dt) FROM d;
+SELECT MONTH(dt), DAY(dt), DAYOFYEAR(dt) FROM d;
 
 
 SET SQL_MODE=@OLD_SQL_MODE;
