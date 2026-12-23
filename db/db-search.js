@@ -13,7 +13,7 @@ const db = {
         *                             LEAST(...)     : on garde le plus court des deux
         *                             Ex : 30 déc (365) et 3 janv (3) -> LEAST(362, 4) = 4 jours
         */
-        // TODO : Revoir les règles de visibilité (Intégration is_anonymous, userid)
+        // Le masquage du nom des anniversaires anonymes se fait dans la route (utils/visibility.js)
         const [rows] = await pool.execute(
             `SELECT b.*,
                 LEAST(ABS(d.day_of_year - t.day_of_year),

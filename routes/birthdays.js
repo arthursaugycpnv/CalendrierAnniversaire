@@ -5,6 +5,8 @@ import { Router } from "express"
 
 import db from "../db/db-birthdays.js";
 import auth from "../middlewares/auth.js";
+import { isValidMonthDay } from "../utils/validation.js";
+import { maskAnonymous } from "../utils/visibility.js";
 
 const birthdaysRouter = Router()
 
@@ -32,7 +34,10 @@ const birthdaysRouter = Router()
 birthdaysRouter.get('', async (req, res) => {
     try {
 
-        const birthdays = await db.findAll()
+        const rows = await db.findAll()
+
+        // Le nom des anniversaires anonymes des autres utilisateurs est masqué
+        const birthdays = maskAnonymous(rows, req.auth.userId)
 
         return res.json({ birthdays })
     } catch (error) {
@@ -57,8 +62,8 @@ birthdaysRouter.get('/me', async (req, res) => {
 birthdaysRouter.post('', async (req, res) => {
     try {
         const name = req.body.name
-        const month = req.body.month
-        const day = req.body.day
+        const month = Number(req.body.month)
+        const day = Number(req.body.day)
 
         let type = req.body.type
         let is_anonymous = req.body.is_anonymous
@@ -81,19 +86,26 @@ birthdaysRouter.post('', async (req, res) => {
             return res.status(400).json({ error: 'name invalide (45 caractères max)' })
         }
 
+        if (!isValidMonthDay(month, day)) {
+            return res.status(400).json({ error: "Date invalide : ce jour n'existe pas dans le calendrier (ex. 31 avril)" })
+        }
+
         const user_id = req.auth.userId
-        console.log('>>> userId reçu :', user_id, '| header :', req.headers.authorization?.slice(0, 30))
 
         const { sql_answer, birthday } = await db.createBirthday(name, type, is_anonymous, user_id, locations_id, month, day)
 
         if (sql_answer) {
             return res.json({ birthday: birthday })
         } else {
-            // TODO: Spécifier l'erreur
-            return res.status(400).json({ error: 'Erreur SQL' })
+            // Aucune ligne insérée sans erreur MySQL : cas anormal
+            return res.status(500).json({ error: "L'anniversaire n'a pas pu être créé." })
         }
     } catch (error) {
-        // TODO : Si date entré pas dans tables date erreur 500 au lieu de erreur 400 !
+        // locations_id ou utilisateur du token inexistant -> 400 au lieu de 500
+        if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+            return res.status(400).json({ error: "locations_id ou utilisateur inexistant" })
+        }
+
         console.log(error);
         res.status(500).json({ error: "Une erreur interne est survenue." })
     }
@@ -108,8 +120,8 @@ birthdaysRouter.put('/:id', async (req, res) => {
         }
 
         const name = req.body.name
-        const month = req.body.month
-        const day = req.body.day
+        const month = Number(req.body.month)
+        const day = Number(req.body.day)
 
         let type = req.body.type
         let is_anonymous = req.body.is_anonymous
@@ -132,6 +144,10 @@ birthdaysRouter.put('/:id', async (req, res) => {
             return res.status(400).json({ error: 'name invalide (45 caractères max)' })
         }
 
+        if (!isValidMonthDay(month, day)) {
+            return res.status(400).json({ error: "Date invalide : ce jour n'existe pas dans le calendrier (ex. 31 avril)" })
+        }
+
         const user_id = req.auth.userId
 
         const { sql_answer, birthday } = await db.updateBirthday(id, name, type, is_anonymous, user_id, locations_id, month, day)
@@ -142,6 +158,11 @@ birthdaysRouter.put('/:id', async (req, res) => {
             return res.status(404).json({ error: 'Anniversaire introuvable' })
         }
     } catch (error) {
+        // Lieu ou date inexistant -> 400 au lieu de 500
+        if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+            return res.status(400).json({ error: "locations_id ou utilisateur inexistant" })
+        }
+
         console.log(error);
         res.status(500).json({ error: "Une erreur interne est survenue." })
     }

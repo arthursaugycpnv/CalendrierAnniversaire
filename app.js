@@ -22,8 +22,8 @@ app.get('/', (req, res) => {
   res.send('Hello World!');
 });
 
-// TODO : A décider si tout le monde peut avoir accés a une liste universelle
-// TODO : Décider la même chose pour les search
+// La liste universelle et la recherche sont réservées aux utilisateurs connectés (token JWT obligatoire).
+// Le nom des anniversaires anonymes n'est visible que par leur créateur (voir utils/visibility.js).
 app.use('/api/birthdays', auth, birthdaysRouter)
 app.use('/api/search', auth, searchRouter)
 app.use('/api/users', usersRouter)

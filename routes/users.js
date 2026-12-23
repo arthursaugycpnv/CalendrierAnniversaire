@@ -56,14 +56,19 @@ usersRouter.post('/create', async (req, res) => {
         const { sql_answer, user } = await db.CreateUser(username, password, firstname, lastname)
 
         if (!sql_answer) {
-            // TODO: Spécifier erreur (duppli, ...)
-            return res.status(400).json({ error: "Erreur SQL" })
+            // Aucune ligne insérée sans erreur MySQL : cas anormal
+            return res.status(500).json({ error: "L'utilisateur n'a pas pu être créé" })
         }
 
         const message = `L'user ${username} a bien été créé`
 
         return res.json({ message: message, user: user })
     } catch (error) {
+        // username déjà pris (index UNIQUE username_UNIQUE)
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ error: "Ce nom d'utilisateur est déjà utilisé" })
+        }
+
         console.log(error);
         res.status(500).json({ error: "Une erreur interne est survenue" })
     }
