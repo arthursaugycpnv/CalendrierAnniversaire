@@ -16,7 +16,7 @@ const db = {
     },
     createBirthday: async (name, type, is_anonymous, users_id, locations_id, dates_month, dates_day) => {
         // users_id vient du token JWT ; son existence est garantie par la clé étrangère fk_birthdays_users
-        // (erreur ER_NO_REFERENCED_ROW_2 traduite en 401 dans la route)
+        // (erreur ER_NO_REFERENCED_ROW_2 traduite en 400 dans la route)
         const [result] = await pool.execute("INSERT INTO birthdays(name, type, is_anonymous, users_id, locations_id, dates_month, dates_day) VALUES (?, ?, ?, ?, ?, ?, ?)", [name, type, is_anonymous, users_id, locations_id, dates_month, dates_day])
 
         if (result.affectedRows !== 1) {

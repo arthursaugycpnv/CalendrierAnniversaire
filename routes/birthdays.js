@@ -277,9 +277,10 @@ birthdaysRouter.put('/:id', async (req, res) => {
             return res.status(404).json({ error: 'Anniversaire introuvable' })
         }
     } catch (error) {
-        // Lieu ou date inexistant -> 400 au lieu de 500
+        // locations_id inexistant -> 400 au lieu de 500
+        // (la date est déjà validée et l'UPDATE ne modifie pas users_id)
         if (error.code === 'ER_NO_REFERENCED_ROW_2') {
-            return res.status(400).json({ error: "locations_id ou utilisateur inexistant" })
+            return res.status(400).json({ error: "locations_id inexistant" })
         }
 
         console.log(error);
