@@ -4,7 +4,6 @@
 import { Router } from "express"
 
 import db from "../db/db-birthdays.js";
-import auth from "../middlewares/auth.js";
 import { isValidMonthDay, parseIsAnonymous, isValidLocationId } from "../utils/validation.js";
 import { maskAnonymous } from "../utils/visibility.js";
 
