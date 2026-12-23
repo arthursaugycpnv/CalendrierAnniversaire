@@ -16,7 +16,7 @@ const db = {
     },
     createBirthday: async (name, type, is_anonymous, users_id, locations_id, dates_month, dates_day) => {
         // users_id vient du token JWT ; son existence est garantie par la clé étrangère fk_birthdays_users
-        // (erreur ER_NO_REFERENCED_ROW_2 traduite en 401 dans la route)
+        // (erreur ER_NO_REFERENCED_ROW_2 traduite en 400 dans la route)
         const [result] = await pool.execute("INSERT INTO birthdays(name, type, is_anonymous, users_id, locations_id, dates_month, dates_day) VALUES (?, ?, ?, ?, ?, ?, ?)", [name, type, is_anonymous, users_id, locations_id, dates_month, dates_day])
 
         if (result.affectedRows !== 1) {
@@ -29,8 +29,15 @@ const db = {
     },
     updateBirthday: async (id, name, type, is_anonymous, user_id, locations_id, month, day) => {
         // Le WHERE users_id = ? empêche de modifier l'anniversaire d'un autre utilisateur
-        const [rows] = await pool.execute("UPDATE birthdays SET name = ?, type = ?, is_anonymous = ?, locations_id = ?, dates_month = ?, dates_day = ? WHERE id = ? AND users_id = ?", [name, type, is_anonymous, locations_id, month, day, id, user_id,])
-        return { sql_answer: rows.affectedRows === 1, birthday: { id, name, type, is_anonymous, user_id, locations_id, month, day } }
+        const [result] = await pool.execute("UPDATE birthdays SET name = ?, type = ?, is_anonymous = ?, locations_id = ?, dates_month = ?, dates_day = ? WHERE id = ? AND users_id = ?", [name, type, is_anonymous, locations_id, month, day, id, user_id])
+
+        if (result.affectedRows !== 1) {
+            return { sql_answer: false, birthday: null }
+        }
+
+        // Renvoie la ligne complète telle qu'enregistrée (même forme que createBirthday)
+        const [rows] = await pool.execute("SELECT * FROM birthdays WHERE id = ?", [id])
+        return { sql_answer: true, birthday: rows[0] }
     },
     deleteBirthday: async (id, user_id) => {
         const [rows] = await pool.execute("DELETE FROM birthdays WHERE id = ? AND users_id = ?", [id, user_id])

@@ -11,7 +11,6 @@ import searchRouter from './routes/search.js'
 
 // Création du serveur web en utilisant express
 const app = express();
-const port = 3000;
 
 app.use(express.json())
 
