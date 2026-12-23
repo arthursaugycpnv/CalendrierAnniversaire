@@ -1,3 +1,7 @@
+// db/db-users.js
+
+// Requêtes sql pour utilisateurs
+
 import bcrypt from 'bcrypt'
 
 import pool from "./db-connection.js"

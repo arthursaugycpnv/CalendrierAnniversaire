@@ -1,6 +1,8 @@
 // utils/visibility.js
 // Règles de visibilité des anniversaires renvoyés aux utilisateurs
 
+// Remplace le nom des anniversaires anonymes par 'Anonyme',
+// sauf pour leur créateur qui voit toujours le vrai nom
 export function maskAnonymous(birthdays, userId) {
     const result = []
 

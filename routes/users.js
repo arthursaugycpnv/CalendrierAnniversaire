@@ -1,3 +1,6 @@
+// routes/users.js
+// Route users (création de compte et connexion)
+
 import { Router } from "express"
 import db from "../db/db-users.js";
 import bcrypt from 'bcrypt'
