@@ -5,34 +5,44 @@ import { Router } from "express"
 
 import db from "../db/db-birthdays.js";
 import auth from "../middlewares/auth.js";
+import { isValidMonthDay } from "../utils/validation.js";
+import { maskAnonymous } from "../utils/visibility.js";
 
 const birthdaysRouter = Router()
 
 /**
  * @openapi
- * /api/activities:
+ * /api/birthdays:
  *   get:
  *     summary: Retourne la liste des anniversaires.
  *     description: X
- *     parameters: 
- *  
+ *     tags: [Birthdays]
+ *     security:
+ *       - bearerAuth: []
  *     responses:
  *       200:
  *         description: Retourne une liste d'anniversaires
  *         content:
- *             application/json:
- *              schema:
- *                  type: array
- *                  items:
- *                    $ref: "#/components/schemas/birthday"
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 birthdays:
+ *                   type: array
+ *                   items:
+ *                     $ref: "#/components/schemas/birthday"
+ *       401:
+ *         description: Token manquant, invalide ou expiré
  *       500:
- *         description: system exception describing the error.
+ *         description: Erreur interne
  */
-
 birthdaysRouter.get('', async (req, res) => {
     try {
 
-        const birthdays = await db.findAll()
+        const rows = await db.findAll()
+
+        // Le nom des anniversaires anonymes des autres utilisateurs est masqué
+        const birthdays = maskAnonymous(rows, req.auth.userId)
 
         return res.json({ birthdays })
     } catch (error) {
@@ -41,6 +51,32 @@ birthdaysRouter.get('', async (req, res) => {
     }
 })
 
+/**
+ * @openapi
+ * /api/birthdays/me:
+ *   get:
+ *     summary: Retourne les anniversaires de l'utilisateur connecté.
+ *     description: X
+ *     tags: [Birthdays]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Retourne une liste d'anniversaires
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 birthdays:
+ *                   type: array
+ *                   items:
+ *                     $ref: "#/components/schemas/birthday"
+ *       401:
+ *         description: Token manquant, invalide ou expiré
+ *       500:
+ *         description: Erreur interne
+ */
 birthdaysRouter.get('/me', async (req, res) => {
     try {
         const user_id = req.auth.userId
@@ -54,11 +90,43 @@ birthdaysRouter.get('/me', async (req, res) => {
     }
 })
 
+/**
+ * @openapi
+ * /api/birthdays:
+ *   post:
+ *     summary: Crée un anniversaire.
+ *     description: X
+ *     tags: [Birthdays]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: "#/components/schemas/birthdayInput"
+ *     responses:
+ *       200:
+ *         description: Retourne l'anniversaire créé
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 birthday:
+ *                   $ref: "#/components/schemas/birthday"
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Token manquant, invalide ou expiré
+ *       500:
+ *         description: Erreur interne
+ */
 birthdaysRouter.post('', async (req, res) => {
     try {
         const name = req.body.name
-        const month = req.body.month
-        const day = req.body.day
+        const month = Number(req.body.month)
+        const day = Number(req.body.day)
 
         let type = req.body.type
         let is_anonymous = req.body.is_anonymous
@@ -81,24 +149,67 @@ birthdaysRouter.post('', async (req, res) => {
             return res.status(400).json({ error: 'name invalide (45 caractères max)' })
         }
 
+        if (!isValidMonthDay(month, day)) {
+            return res.status(400).json({ error: "Date invalide : ce jour n'existe pas dans le calendrier (ex. 31 avril)" })
+        }
+
         const user_id = req.auth.userId
-        console.log('>>> userId reçu :', user_id, '| header :', req.headers.authorization?.slice(0, 30))
 
         const { sql_answer, birthday } = await db.createBirthday(name, type, is_anonymous, user_id, locations_id, month, day)
 
         if (sql_answer) {
             return res.json({ birthday: birthday })
         } else {
-            // TODO: Spécifier l'erreur
-            return res.status(400).json({ error: 'Erreur SQL' })
+            // Aucune ligne insérée sans erreur MySQL : cas anormal
+            return res.status(500).json({ error: "L'anniversaire n'a pas pu être créé." })
         }
     } catch (error) {
-        // TODO : Si date entré pas dans tables date erreur 500 au lieu de erreur 400 !
+        // locations_id ou utilisateur du token inexistant -> 400 au lieu de 500
+        if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+            return res.status(400).json({ error: "locations_id ou utilisateur inexistant" })
+        }
+
         console.log(error);
         res.status(500).json({ error: "Une erreur interne est survenue." })
     }
 })
 
+/**
+ * @openapi
+ * /api/birthdays/{id}:
+ *   put:
+ *     summary: Modifie un anniversaire de l'utilisateur connecté.
+ *     description: X
+ *     tags: [Birthdays]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - $ref: "#/components/parameters/birthdayId"
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: "#/components/schemas/birthdayInput"
+ *     responses:
+ *       200:
+ *         description: Retourne l'anniversaire modifié
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 birthday:
+ *                   $ref: "#/components/schemas/birthday"
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Token manquant, invalide ou expiré
+ *       404:
+ *         description: Anniversaire introuvable
+ *       500:
+ *         description: Erreur interne
+ */
 birthdaysRouter.put('/:id', async (req, res) => {
     try {
         const id = Number(req.params.id)
@@ -108,8 +219,8 @@ birthdaysRouter.put('/:id', async (req, res) => {
         }
 
         const name = req.body.name
-        const month = req.body.month
-        const day = req.body.day
+        const month = Number(req.body.month)
+        const day = Number(req.body.day)
 
         let type = req.body.type
         let is_anonymous = req.body.is_anonymous
@@ -130,6 +241,10 @@ birthdaysRouter.put('/:id', async (req, res) => {
 
         if (typeof name !== 'string' || name.length > 45) {
             return res.status(400).json({ error: 'name invalide (45 caractères max)' })
+        }
+
+        if (!isValidMonthDay(month, day)) {
+            return res.status(400).json({ error: "Date invalide : ce jour n'existe pas dans le calendrier (ex. 31 avril)" })
         }
 
         const user_id = req.auth.userId
@@ -142,11 +257,46 @@ birthdaysRouter.put('/:id', async (req, res) => {
             return res.status(404).json({ error: 'Anniversaire introuvable' })
         }
     } catch (error) {
+        // Lieu ou date inexistant -> 400 au lieu de 500
+        if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+            return res.status(400).json({ error: "locations_id ou utilisateur inexistant" })
+        }
+
         console.log(error);
         res.status(500).json({ error: "Une erreur interne est survenue." })
     }
 })
 
+/**
+ * @openapi
+ * /api/birthdays/{id}:
+ *   delete:
+ *     summary: Supprime un anniversaire de l'utilisateur connecté.
+ *     description: X
+ *     tags: [Birthdays]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - $ref: "#/components/parameters/birthdayId"
+ *     responses:
+ *       200:
+ *         description: Retourne un message de confirmation
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Token manquant, invalide ou expiré
+ *       404:
+ *         description: Anniversaire introuvable
+ *       500:
+ *         description: Erreur interne
+ */
 birthdaysRouter.delete('/:id', async (req, res) => {
     try {
         const id = Number(req.params.id)

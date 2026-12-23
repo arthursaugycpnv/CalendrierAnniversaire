@@ -1,3 +1,6 @@
+// routes/users.js
+// Route users (création de compte et connexion)
+
 import { Router } from "express"
 import db from "../db/db-users.js";
 import bcrypt from 'bcrypt'
@@ -10,6 +13,38 @@ const privateKey = process.env.JWT_SECRET;
 
 const usersRouter = Router()
 
+/**
+ * @openapi
+ * /api/users/login:
+ *   post:
+ *     summary: Connecte un utilisateur.
+ *     description: X
+ *     tags: [Users]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: "#/components/schemas/userLogin"
+ *     responses:
+ *       200:
+ *         description: Retourne un token JWT
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 token:
+ *                   type: string
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Token manquant, invalide ou expiré
+ *       500:
+ *         description: Erreur interne
+ */
 usersRouter.post('/login', async (req, res) => {
     try {
         const username = req.body.username
@@ -42,6 +77,41 @@ usersRouter.post('/login', async (req, res) => {
     }
 })
 
+/**
+ * @openapi
+ * /api/users/create:
+ *   post:
+ *     summary: Crée un compte utilisateur.
+ *     description: X
+ *     tags: [Users]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: "#/components/schemas/userCreate"
+ *     responses:
+ *       200:
+ *         description: Retourne le nom de l'utilisateur créé
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     username:
+ *                       type: string
+ *       400:
+ *         description: Données invalides
+ *       409:
+ *         description: Nom d'utilisateur déjà utilisé
+ *       500:
+ *         description: Erreur interne
+ */
 usersRouter.post('/create', async (req, res) => {
     try {
         const username = req.body.username
@@ -56,14 +126,19 @@ usersRouter.post('/create', async (req, res) => {
         const { sql_answer, user } = await db.CreateUser(username, password, firstname, lastname)
 
         if (!sql_answer) {
-            // TODO: Spécifier erreur (duppli, ...)
-            return res.status(400).json({ error: "Erreur SQL" })
+            // Aucune ligne insérée sans erreur MySQL : cas anormal
+            return res.status(500).json({ error: "L'utilisateur n'a pas pu être créé" })
         }
 
         const message = `L'user ${username} a bien été créé`
 
         return res.json({ message: message, user: user })
     } catch (error) {
+        // username déjà pris (index UNIQUE username_UNIQUE)
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ error: "Ce nom d'utilisateur est déjà utilisé" })
+        }
+
         console.log(error);
         res.status(500).json({ error: "Une erreur interne est survenue" })
     }
