@@ -9,6 +9,56 @@ import { maskAnonymous } from "../utils/visibility.js";
 
 const searchRouter = Router()
 
+/**
+ * @openapi
+ * /api/search/{month}/{day}/{range}:
+ *   get:
+ *     summary: Retourne les anniversaires à moins de range jours d'une date.
+ *     description: X
+ *     tags: [Search]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: month
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *       - in: path
+ *         name: day
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 31
+ *       - in: path
+ *         name: range
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 183
+ *     responses:
+ *       200:
+ *         description: Retourne une liste d'anniversaires triée par distance
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 birthdays:
+ *                   type: array
+ *                   items:
+ *                     $ref: "#/components/schemas/birthdaySearch"
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Token manquant, invalide ou expiré
+ *       500:
+ *         description: Erreur interne
+ */
 searchRouter.get('/:month/:day/:range', async (req, res) => {
     try {
         const month = Number(req.params.month)

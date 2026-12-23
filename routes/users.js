@@ -13,6 +13,38 @@ const privateKey = process.env.JWT_SECRET;
 
 const usersRouter = Router()
 
+/**
+ * @openapi
+ * /api/users/login:
+ *   post:
+ *     summary: Connecte un utilisateur.
+ *     description: X
+ *     tags: [Users]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: "#/components/schemas/userLogin"
+ *     responses:
+ *       200:
+ *         description: Retourne un token JWT
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 token:
+ *                   type: string
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Token manquant, invalide ou expiré
+ *       500:
+ *         description: Erreur interne
+ */
 usersRouter.post('/login', async (req, res) => {
     try {
         const username = req.body.username
@@ -45,6 +77,41 @@ usersRouter.post('/login', async (req, res) => {
     }
 })
 
+/**
+ * @openapi
+ * /api/users/create:
+ *   post:
+ *     summary: Crée un compte utilisateur.
+ *     description: X
+ *     tags: [Users]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: "#/components/schemas/userCreate"
+ *     responses:
+ *       200:
+ *         description: Retourne le nom de l'utilisateur créé
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     username:
+ *                       type: string
+ *       400:
+ *         description: Données invalides
+ *       409:
+ *         description: Nom d'utilisateur déjà utilisé
+ *       500:
+ *         description: Erreur interne
+ */
 usersRouter.post('/create', async (req, res) => {
     try {
         const username = req.body.username
