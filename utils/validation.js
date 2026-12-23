@@ -19,3 +19,10 @@ export const parseIsAnonymous = (value) => {
     if (value === 1 || value === true) return 1
     return null
 }
+
+// Vérifie que locations_id est null (pas de lieu) ou un entier positif
+// L'existence du lieu en base est vérifiée ensuite par la clé étrangère
+export const isValidLocationId = (value) => {
+    if (value === null) return true
+    return Number.isInteger(value) && value > 0
+}
