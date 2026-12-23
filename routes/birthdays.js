@@ -82,6 +82,7 @@ birthdaysRouter.post('', async (req, res) => {
         }
 
         const user_id = req.auth.userId
+        console.log('>>> userId reçu :', user_id, '| header :', req.headers.authorization?.slice(0, 30))
 
         const { sql_answer, birthday } = await db.createBirthday(name, type, is_anonymous, user_id, locations_id, month, day)
 
