@@ -54,6 +54,11 @@ usersRouter.post('/login', async (req, res) => {
             return res.status(400).json({ error: 'Champs obligatoires : username, password' })
         }
 
+        // bcrypt.compare n'accepte que des chaînes de caractères
+        if (typeof username !== 'string' || typeof password !== 'string') {
+            return res.status(400).json({ error: 'username et password doivent être des chaînes de caractères' })
+        }
+
         const db_rows = await db.GetUserByName(username)
 
         if (db_rows.length == 0) {
@@ -121,6 +126,19 @@ usersRouter.post('/create', async (req, res) => {
 
         if (!username || !password || !firstname || !lastname) {
             return res.status(400).json({ error: 'Champs obligatoires : username, password, firstname, lastname' })
+        }
+
+        // Champs texte limités à 45 caractères (VARCHAR(45) dans la table users)
+        const textFields = { username: username, firstname: firstname, lastname: lastname }
+        for (const field in textFields) {
+            if (typeof textFields[field] !== 'string' || textFields[field].length > 45) {
+                return res.status(400).json({ error: `${field} invalide (45 caractères max)` })
+            }
+        }
+
+        // bcrypt n'accepte qu'une chaîne de caractères
+        if (typeof password !== 'string') {
+            return res.status(400).json({ error: 'password doit être une chaîne de caractères' })
         }
 
         const { sql_answer, user } = await db.CreateUser(username, password, firstname, lastname)
