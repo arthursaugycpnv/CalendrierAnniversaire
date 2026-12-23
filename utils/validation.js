@@ -11,3 +11,11 @@ export const isValidMonthDay = (month, day) => {
     const date = new Date(Date.UTC(2024, month - 1, day))
     return date.getUTCMonth() === month - 1 && date.getUTCDate() === day
 }
+
+// Convertit is_anonymous en 0 ou 1 (accepte 0, 1, true ou false)
+// Retourne null si la valeur n'est pas valide (ex. 5, "abc")
+export const parseIsAnonymous = (value) => {
+    if (value === 0 || value === false) return 0
+    if (value === 1 || value === true) return 1
+    return null
+}

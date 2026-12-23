@@ -5,7 +5,7 @@ import { Router } from "express"
 
 import db from "../db/db-birthdays.js";
 import auth from "../middlewares/auth.js";
-import { isValidMonthDay } from "../utils/validation.js";
+import { isValidMonthDay, parseIsAnonymous } from "../utils/validation.js";
 import { maskAnonymous } from "../utils/visibility.js";
 
 const birthdaysRouter = Router()
@@ -153,6 +153,12 @@ birthdaysRouter.post('', async (req, res) => {
             return res.status(400).json({ error: "Date invalide : ce jour n'existe pas dans le calendrier (ex. 31 avril)" })
         }
 
+        // is_anonymous ramené à 0 ou 1, sinon le masquage du nom ne fonctionnerait pas (ex. valeur 5)
+        is_anonymous = parseIsAnonymous(is_anonymous)
+        if (is_anonymous === null) {
+            return res.status(400).json({ error: "is_anonymous doit valoir 0, 1, true ou false" })
+        }
+
         const user_id = req.auth.userId
 
         const { sql_answer, birthday } = await db.createBirthday(name, type, is_anonymous, user_id, locations_id, month, day)
@@ -245,6 +251,12 @@ birthdaysRouter.put('/:id', async (req, res) => {
 
         if (!isValidMonthDay(month, day)) {
             return res.status(400).json({ error: "Date invalide : ce jour n'existe pas dans le calendrier (ex. 31 avril)" })
+        }
+
+        // is_anonymous ramené à 0 ou 1, sinon le masquage du nom ne fonctionnerait pas (ex. valeur 5)
+        is_anonymous = parseIsAnonymous(is_anonymous)
+        if (is_anonymous === null) {
+            return res.status(400).json({ error: "is_anonymous doit valoir 0, 1, true ou false" })
         }
 
         const user_id = req.auth.userId
