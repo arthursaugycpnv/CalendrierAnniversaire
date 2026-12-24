@@ -4,8 +4,9 @@ export default defineConfig({
     test: {
         environment: 'node',
         include: ['__tests__/**/*.test.js'],
+        env: { JWT_SECRET: 'imasecret' },
         coverage: {
-            include: ['db/**', 'routes/**'],
+            include: ['db/**', 'routes/**', 'utils/**'],
         },
     },
 })
